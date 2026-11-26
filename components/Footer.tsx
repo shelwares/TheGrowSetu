@@ -8,13 +8,13 @@ export default function Footer() {
       <FadeIn className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="mb-4 md:mb-0 text-center md:text-left">
-            <Link href="/" className="inline-block mb-3 bg-white px-3 py-1.5 rounded-xl shadow-xs">
+            <Link href="/" className="inline-block mb-3 bg-white px-4 py-2 rounded-2xl shadow-sm">
               <Image 
                 src="/logo.png" 
                 alt="TheGrowSetu Logo" 
-                width={180} 
-                height={50} 
-                className="h-10 w-auto object-contain"
+                width={240} 
+                height={80} 
+                className="h-16 md:h-20 w-auto object-contain"
               />
             </Link>
             <p className="text-sm text-ink-400">

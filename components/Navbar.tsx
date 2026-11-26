@@ -59,7 +59,7 @@ export default function Navbar() {
   return (
     <nav className="bg-white/80 backdrop-blur-md border-b border-ink-200 sticky top-0 z-50">
       <FadeIn direction="down" duration={0.3} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
+        <div className="flex justify-between h-16 md:h-20 items-center transition-all">
           {/* Logo */}
           <div className="flex-shrink-0 flex items-center">
             <Link
@@ -73,9 +73,9 @@ export default function Navbar() {
               <Image 
                 src="/logo.png" 
                 alt="TheGrowSetu Logo" 
-                width={180} 
-                height={50} 
-                className="h-10 w-auto object-contain transition-transform hover:scale-105"
+                width={200} 
+                height={64} 
+                className="h-12 md:h-14 w-auto object-contain transition-transform hover:scale-105"
                 priority
               />
             </Link>
