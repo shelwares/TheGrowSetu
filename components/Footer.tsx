@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { FadeIn } from '@/components/motion/fade-in'
 
 export default function Footer() {
@@ -7,10 +8,15 @@ export default function Footer() {
       <FadeIn className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="mb-4 md:mb-0 text-center md:text-left">
-            <h2 className="text-xl font-bold text-white mb-2 font-display tracking-tight">
-              <span className="text-brand-primary-400">The</span>
-              <span className="text-brand-accent-500">GrowSetu</span>
-            </h2>
+            <Link href="/" className="inline-block mb-3 bg-white px-3 py-1.5 rounded-xl shadow-xs">
+              <Image 
+                src="/logo.png" 
+                alt="TheGrowSetu Logo" 
+                width={180} 
+                height={50} 
+                className="h-10 w-auto object-contain"
+              />
+            </Link>
             <p className="text-sm text-ink-400">
               Factory Rates. Without the Factory MOQ.
             </p>
