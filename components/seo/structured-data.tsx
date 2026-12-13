@@ -16,7 +16,7 @@ export function OrganizationSchema() {
         '@id': 'https://thegrowsetu.com/#organization',
         name: 'TheGrowSetu',
         url: 'https://thegrowsetu.com',
-        logo: 'https://thegrowsetu.com/logo.png',
+        logo: 'https://thegrowsetu.com/icon',
         description: 'B2B demand aggregation platform for pooled purchasing',
         address: {
           '@type': 'PostalAddress',

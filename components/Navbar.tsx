@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useAuth } from '@/lib/auth/auth-context'
 import { Button } from '@/components/ui/button'
 import { FadeIn } from '@/components/motion/fade-in'
@@ -59,25 +58,19 @@ export default function Navbar() {
   return (
     <nav className="bg-white/80 backdrop-blur-md border-b border-ink-200 sticky top-0 z-50">
       <FadeIn direction="down" duration={0.3} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 md:h-20 items-center transition-all">
+        <div className="flex justify-between h-16 items-center">
           {/* Logo */}
-          <div className="flex-shrink-0 flex items-center">
+          <div className="flex-shrink-0">
             <Link
               href="/"
-              className="flex items-center"
+              className="text-2xl font-bold tracking-tight font-display"
               onClick={() => {
                 closeMobile()
                 closeDropdown()
               }}
             >
-              <Image 
-                src="/logo.png" 
-                alt="TheGrowSetu Logo" 
-                width={200} 
-                height={64} 
-                className="h-12 md:h-14 w-auto object-contain transition-transform hover:scale-105"
-                priority
-              />
+              <span className="text-brand-primary-700">The</span>
+              <span className="text-brand-accent-500">GrowSetu</span>
             </Link>
           </div>
 
