@@ -4,9 +4,10 @@ import { getPools } from '@/lib/actions/pool'
 import { getPlatformStats } from '@/lib/stats'
 import PoolCard from '@/components/PoolCard'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { FadeIn } from '@/components/motion/fade-in'
 import { StaggerList, StaggerItem } from '@/components/motion/stagger-list'
-import { CheckCircle2, ShieldCheck, Factory, Target, TrendingDown, Truck, PackageOpen, Sparkles, ArrowRight } from 'lucide-react'
+import { CheckCircle2, ShieldCheck, Factory, Target, TrendingDown, Truck, PackageOpen, Sparkles, ArrowRight, MessageSquare, PlusCircle } from 'lucide-react'
 import { OrganizationSchema } from '@/components/seo/structured-data'
 
 export const metadata: Metadata = {
@@ -224,6 +225,33 @@ export default async function Home() {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* Custom Product Request Section */}
+      <section className="py-16 bg-white px-4 border-t border-ink-200">
+        <FadeIn className="max-w-5xl mx-auto">
+          <Card className="bg-gradient-to-br from-brand-primary-50/80 via-white to-slate-50 border-brand-primary-100 p-6 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 hover:translate-y-0">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-brand-primary-100 text-brand-primary-700 flex items-center justify-center shrink-0 border border-brand-primary-200/60">
+                <MessageSquare className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-ink-900 font-display tracking-tight">
+                  Looking for a specific product?
+                </h2>
+                <p className="text-ink-600 mt-1.5 max-w-xl leading-relaxed">
+                  Tell us what you need, and we&apos;ll negotiate with factories to create a new pool for you.
+                </p>
+              </div>
+            </div>
+            <Button variant="primary" size="lg" asChild className="w-full md:w-auto shrink-0 gap-2">
+              <Link href="/request-product">
+                <PlusCircle className="w-5 h-5" />
+                Submit a Sourcing Request
+              </Link>
+            </Button>
+          </Card>
+        </FadeIn>
       </section>
     </div>
   )

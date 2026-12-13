@@ -75,12 +75,15 @@ export default function Navbar() {
           </div>
 
           {/* Desktop nav links */}
-          <div className="hidden md:flex space-x-8">
-            <Link href="/pools" className="text-ink-600 hover:text-brand-primary-600 font-medium transition-colors">
+          <div className="hidden md:flex items-center space-x-5 lg:space-x-8">
+            <Link href="/pools" className="text-sm lg:text-base text-ink-600 hover:text-brand-primary-600 font-medium whitespace-nowrap transition-colors">
               Active Pools
             </Link>
-            <Link href="/how-it-works" className="text-ink-600 hover:text-brand-primary-600 font-medium transition-colors">
+            <Link href="/how-it-works" className="text-sm lg:text-base text-ink-600 hover:text-brand-primary-600 font-medium whitespace-nowrap transition-colors">
               How it Works
+            </Link>
+            <Link href="/request-product" className="text-sm lg:text-base text-ink-600 hover:text-brand-primary-600 font-medium whitespace-nowrap transition-colors">
+              Request Product
             </Link>
           </div>
 
@@ -226,6 +229,13 @@ export default function Navbar() {
               className="flex items-center px-4 py-2.5 rounded-lg text-sm font-medium text-ink-700 hover:bg-ink-50 transition-colors"
             >
               How it Works
+            </Link>
+            <Link
+              href="/request-product"
+              onClick={closeMobile}
+              className="flex items-center px-4 py-2.5 rounded-lg text-sm font-medium text-ink-700 hover:bg-ink-50 transition-colors"
+            >
+              Request Product
             </Link>
           </div>
 
