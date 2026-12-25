@@ -2,6 +2,7 @@
 
 import { logger } from '@/lib/logger'
 import { createProduct } from '@/lib/actions/admin'
+import { ProductBadgeSelect } from '@/components/admin/ProductBadgeSelect'
 import Link from 'next/link'
 import { useState, useRef } from 'react'
 import { toast } from 'sonner'
@@ -14,6 +15,7 @@ export default function NewProductPage() {
   const isPending = isSubmitting
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
+  const [badgeLabel, setBadgeLabel] = useState('')
   const [description, setDescription] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [imageUrl, setImageUrl] = useState('')
@@ -78,6 +80,7 @@ export default function NewProductPage() {
       const submitData = new FormData()
       submitData.append('name', name)
       submitData.append('category', category)
+      submitData.append('badge_label', badgeLabel)
       submitData.append('description', description)
       submitData.append('base_image', finalBaseImage || '')
 
@@ -138,6 +141,11 @@ export default function NewProductPage() {
               className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm disabled:opacity-60 disabled:cursor-not-allowed"
             />
           </div>
+          <ProductBadgeSelect
+            value={badgeLabel}
+            onChange={setBadgeLabel}
+            disabled={isPending}
+          />
           <div>
             <label className="block text-sm font-semibold text-slate-900 mb-1.5">Description</label>
             <textarea

@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
+import { ProductBadge } from '@/components/ProductBadge'
 import { ImageIcon } from 'lucide-react'
 
 type PoolCardProps = {
@@ -81,7 +82,8 @@ export default function PoolCard({ pool, priority = false }: PoolCardProps) {
             onError={() => setImageError(true)}
           />
         )}
-        <div className="absolute top-3 left-3 z-10">
+        <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
+          {product?.badge_label && <ProductBadge label={product.badge_label} />}
           <Badge className="bg-white/90 backdrop-blur-md text-brand-primary-700 hover:bg-white/90 border-0 shadow-sm">
             {product?.category || 'General'}
           </Badge>

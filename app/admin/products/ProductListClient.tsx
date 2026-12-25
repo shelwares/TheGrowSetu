@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Trash2, Pencil, ZoomIn, ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteProduct } from '@/lib/actions/admin'
+import { ProductBadge } from '@/components/ProductBadge'
 import ImageLightbox from '@/components/ui/ImageLightbox'
 
 interface ProductListClientProps {
@@ -79,7 +80,10 @@ export default function ProductListClient({ products }: ProductListClientProps) 
                         <ImageIcon size={16} />
                       </div>
                     )}
-                    <span>{p.name}</span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span>{p.name}</span>
+                      {p.badge_label && <ProductBadge label={p.badge_label} />}
+                    </div>
                   </div>
                 </td>
                 <td className="px-6 py-4">

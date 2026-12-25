@@ -5,7 +5,19 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getSupabaseServerClient } from '../supabase/server'
 import { logger } from '../logger'
-import { CreateProductSchema, ProductSchema, CreatePoolSchema, UpdateOrderStatusSchema } from '../validations'
+import { CreateProductSchema, UpdateProductSchema, CreatePoolSchema, UpdateOrderStatusSchema } from '../validations'
+
+/** Parses shared product fields from admin form submissions, normalizing blank badge labels to null. */
+function extractProductFormData(formData: FormData) {
+  const rawBadge = (formData.get('badge_label') as string | null)?.trim()
+  return {
+    name: formData.get('name') as string,
+    description: formData.get('description') as string,
+    category: formData.get('category') as string,
+    base_image: (formData.get('base_image') as string) || undefined,
+    badge_label: rawBadge ? rawBadge : null,
+  }
+}
 
 // ─── Admin Guard ───────────────────────────────────────────────────────────────
 export async function requireAdmin() {
@@ -79,7 +91,7 @@ export async function getAdminProducts() {
     const supabase = await getSupabaseServerClient()
     const { data } = await supabase
       .from('products')
-      .select('id, name, description, category, base_image, created_at')
+      .select('id, name, description, category, base_image, badge_label, created_at')
       .order('created_at', { ascending: false })
     return data || []
   } catch (error) {
@@ -92,12 +104,7 @@ export async function createProduct(formData: FormData) {
   try {
     await requireAdmin()
     
-    const data = {
-      name: formData.get('name') as string,
-      description: formData.get('description') as string,
-      category: formData.get('category') as string,
-      base_image: formData.get('base_image') as string || undefined,
-    }
+    const data = extractProductFormData(formData)
     
     const validatedData = CreateProductSchema.safeParse(data);
     if (!validatedData.success) {
@@ -114,6 +121,8 @@ export async function createProduct(formData: FormData) {
       return { error: error.message || 'Failed to create product' }
     }
     revalidatePath('/admin/products')
+    revalidatePath('/pools')
+    revalidatePath('/')
     redirect('/admin/products')
   } catch (error) {
     if ((error as Error).message === 'NEXT_REDIRECT') throw error;
@@ -128,7 +137,7 @@ export async function getAdminProduct(productId: string) {
     const supabase = await getSupabaseServerClient()
     const { data, error } = await supabase
       .from('products')
-      .select('id, name, description, category, base_image, created_at')
+      .select('id, name, description, category, base_image, badge_label, created_at')
       .eq('id', productId)
       .single()
 
@@ -148,14 +157,9 @@ export async function updateProduct(productId: string, formData: FormData) {
   try {
     await requireAdmin()
 
-    const data = {
-      name: formData.get('name') as string,
-      description: formData.get('description') as string,
-      category: formData.get('category') as string,
-      base_image: (formData.get('base_image') as string) || undefined,
-    }
+    const data = extractProductFormData(formData)
 
-    const validatedData = ProductSchema.safeParse(data)
+    const validatedData = UpdateProductSchema.safeParse(data)
     if (!validatedData.success) {
       logger.warn('Update product validation failed', { errors: validatedData.error.issues })
       return { error: 'Invalid input data' }
@@ -174,6 +178,9 @@ export async function updateProduct(productId: string, formData: FormData) {
     }
 
     revalidatePath('/admin/products')
+    revalidatePath('/pools')
+    revalidatePath('/pool/[id]', 'page')
+    revalidatePath('/')
     return { success: true }
   } catch (error) {
     if ((error as Error).message === 'NEXT_REDIRECT') throw error

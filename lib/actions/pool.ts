@@ -3,6 +3,31 @@
 
 import { getSupabaseServerClient } from '../supabase/server'
 import { logger } from '../logger'
+import type { Product } from '../product-badges'
+
+export type { Product }
+
+export interface PoolTier {
+  id?: string
+  pool_id?: string
+  min_qty: number
+  max_qty?: number
+  buyer_price: number
+  logistics_fee?: number
+}
+
+export interface Pool {
+  id: string
+  status: string
+  target_quantity: number
+  current_quantity: number
+  deadline: string
+  created_at: string
+  product_id?: string
+  products: Product | null
+  pool_tiers: PoolTier[]
+  buyers_count: number
+}
 
 export async function getPools() {
   try {
@@ -12,10 +37,12 @@ export async function getPools() {
       .select(`
         *,
         products (
+          id,
           name,
           description,
           base_image,
-          category
+          category,
+          badge_label
         ),
         pool_tiers (
           min_qty,
@@ -35,10 +62,12 @@ export async function getPools() {
     }
 
     return (data || []).map((pool: any) => {
+      const product = Array.isArray(pool.products) ? (pool.products[0] ?? null) : (pool.products ?? null)
       const activeOrders = (pool.pool_orders || []).filter((o: any) => o.status !== 'cancelled')
       const uniqueBuyers = new Set(activeOrders.map((o: any) => o.buyer_id)).size
       return {
         ...pool,
+        products: product,
         buyers_count: uniqueBuyers,
       }
     })
@@ -66,7 +95,8 @@ export async function getPoolById(id: string): Promise<any> {
           name,
           description,
           category,
-          base_image
+          base_image,
+          badge_label
         ),
         pool_tiers (
           id,

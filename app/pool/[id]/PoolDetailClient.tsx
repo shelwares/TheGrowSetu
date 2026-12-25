@@ -11,6 +11,7 @@ import { getCurrentPrice, joinPool } from '@/lib/actions/order'
 import { isProfileComplete } from '@/lib/actions/profile'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
+import { ProductBadge } from '@/components/ProductBadge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { FadeIn } from '@/components/motion/fade-in'
@@ -177,10 +178,13 @@ export default function PoolDetailClient({ pool }: { pool: any }) {
               </div>
 
               {/* Meta row */}
-              <div className="flex items-center justify-between">
-                <Badge className="bg-brand-primary-50 text-brand-primary-700 border-0">
-                  {product?.category || 'General'}
-                </Badge>
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-brand-primary-50 text-brand-primary-700 border-0">
+                    {product?.category || 'General'}
+                  </Badge>
+                  {product?.badge_label && <ProductBadge label={product.badge_label} />}
+                </div>
                 <span
                   className={`text-sm font-semibold flex items-center gap-1.5 px-3 py-1 rounded-full ${
                     urgency.isUrgent

@@ -6,16 +6,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { updateProduct } from '@/lib/actions/admin'
+import type { Product } from '@/lib/product-badges'
+import { ProductBadgeSelect } from '@/components/admin/ProductBadgeSelect'
 import ImageLightbox from '@/components/ui/ImageLightbox'
 import { ZoomIn, Loader2 } from 'lucide-react'
-
-interface Product {
-  id: string
-  name: string
-  description?: string | null
-  category?: string | null
-  base_image?: string | null
-}
 
 export default function EditProductForm({ product }: { product: Product }) {
   const router = useRouter()
@@ -24,6 +18,7 @@ export default function EditProductForm({ product }: { product: Product }) {
   const isPending = isSubmitting
   const [name, setName] = useState(product.name || '')
   const [category, setCategory] = useState(product.category || '')
+  const [badgeLabel, setBadgeLabel] = useState(product.badge_label || '')
   const [description, setDescription] = useState(product.description || '')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [imageUrl, setImageUrl] = useState<string>(product.base_image || '')
@@ -88,6 +83,7 @@ export default function EditProductForm({ product }: { product: Product }) {
       const submitData = new FormData()
       submitData.append('name', name)
       submitData.append('category', category)
+      submitData.append('badge_label', badgeLabel)
       submitData.append('description', description)
       submitData.append('base_image', finalBaseImage || '')
 
@@ -151,6 +147,12 @@ export default function EditProductForm({ product }: { product: Product }) {
             className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm disabled:opacity-60 disabled:cursor-not-allowed"
           />
         </div>
+
+        <ProductBadgeSelect
+          value={badgeLabel}
+          onChange={setBadgeLabel}
+          disabled={isPending}
+        />
 
         <div>
           <label className="block text-sm font-semibold text-slate-900 mb-1.5">

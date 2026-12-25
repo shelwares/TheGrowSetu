@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PRODUCT_BADGE_OPTIONS } from './product-badges';
 
 export const JoinPoolSchema = z.object({
   poolId: z.string().uuid(),
@@ -65,6 +66,7 @@ export const CreateProductSchema = z.object({
   description: z.string(),
   category: z.string().min(1).max(100),
   base_image: z.string().optional(),
+  badge_label: z.enum(PRODUCT_BADGE_OPTIONS).nullable().optional(),
 });
 
 export const ProductSchema = CreateProductSchema;
