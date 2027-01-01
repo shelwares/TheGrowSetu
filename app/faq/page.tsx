@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { FAQSchema } from '@/components/seo/structured-data'
 
@@ -98,6 +99,29 @@ export default function FAQPage() {
         >
           Contact Support
         </a>
+      </div>
+
+      {/* Helpful Sourcing Guides */}
+      <div className="mt-12 border-t border-ink-200 pt-10">
+        <h2 className="text-xl font-bold text-ink-900 mb-4 font-display">
+          Sourcing &amp; MOQ Guides
+        </h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Link
+            href="/guides/sourcing-without-high-moq"
+            className="block p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+          >
+            <div className="font-semibold text-ink-900 mb-1">Sourcing Without High MOQ →</div>
+            <p className="text-sm text-ink-600">A founder&apos;s guide to specs, landed cost, and small-batch testing.</p>
+          </Link>
+          <Link
+            href="/guides/small-batch-manufacturing-india"
+            className="block p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+          >
+            <div className="font-semibold text-ink-900 mb-1">Small-Batch Manufacturing in India →</div>
+            <p className="text-sm text-ink-600">Practical ways to produce smaller runs without over-ordering.</p>
+          </Link>
+        </div>
       </div>
     </div>
   )

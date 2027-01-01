@@ -90,25 +90,25 @@ export function ProductSchema({
     demandStats?.minTargetPrice && demandStats.minTargetPrice > 0
       ? demandStats.minTargetPrice
       : lowPrice > 0
-      ? lowPrice
-      : undefined
+        ? lowPrice
+        : undefined
 
   const offers = isClosed && requestUrl
     ? {
-        '@type': 'Offer',
-        url: requestUrl,
-        priceCurrency: 'INR',
-        ...(effectiveLowPrice !== undefined ? { price: effectiveLowPrice } : {}),
-        availability: 'https://schema.org/OutOfStock',
-      }
+      '@type': 'Offer',
+      url: requestUrl,
+      priceCurrency: 'INR',
+      ...(effectiveLowPrice !== undefined ? { price: effectiveLowPrice } : {}),
+      availability: 'https://schema.org/OutOfStock',
+    }
     : {
-        '@type': 'AggregateOffer',
-        priceCurrency: 'INR',
-        lowPrice,
-        highPrice,
-        offerCount: pricingTiers.length,
-        availability: 'https://schema.org/InStock',
-      }
+      '@type': 'AggregateOffer',
+      priceCurrency: 'INR',
+      lowPrice,
+      highPrice,
+      offerCount: pricingTiers.length,
+      availability: 'https://schema.org/InStock',
+    }
 
   const schema = {
     '@context': 'https://schema.org',
@@ -251,6 +251,62 @@ export function BreadcrumbSchema({ items }: BreadcrumbSchemaProps) {
       name: item.name,
       item: item.url,
     })),
+  }
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+    />
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Article Schema — for guides and comparison pages
+// ---------------------------------------------------------------------------
+interface ArticleSchemaProps {
+  headline: string
+  description: string
+  url: string
+  datePublished: string
+  dateModified: string
+  authorName?: string
+}
+
+export function ArticleSchema({
+  headline,
+  description,
+  url,
+  datePublished,
+  dateModified,
+  authorName = 'Team TheGrowSetu',
+}: ArticleSchemaProps) {
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline,
+    description,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': url,
+    },
+    author: {
+      '@type': 'Organization',
+      name: authorName,
+      url: 'https://thegrowsetu.com',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'TheGrowSetu',
+      url: 'https://thegrowsetu.com',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://thegrowsetu.com/icon',
+      },
+    },
+    datePublished,
+    dateModified,
+    inLanguage: 'en-IN',
   }
 
   return (

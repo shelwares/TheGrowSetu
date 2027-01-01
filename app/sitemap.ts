@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
 import { isPoolClosed } from '@/lib/pool-utils'
 import { getDemandStatsForPools } from '@/lib/demand'
+import { GUIDES, getGuideUrl, passesQualityGate } from '@/lib/content/guides'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,6 +64,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    ...GUIDES.filter(passesQualityGate).map((guide) => ({
+      url: `${BASE_URL}${getGuideUrl(guide)}`,
+      lastModified: new Date(guide.lastUpdatedIso),
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
   ]
 
   // Fetch dynamic pool routes from Supabase.

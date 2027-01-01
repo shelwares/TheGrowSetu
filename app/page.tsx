@@ -253,6 +253,62 @@ export default async function Home() {
           </Card>
         </FadeIn>
       </section>
+
+      {/* Learn / Guides Section */}
+      <section className="py-14 bg-ink-50 px-4 border-t border-ink-200">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-ink-900 font-display tracking-tight">
+                Founder Sourcing Guides
+              </h2>
+              <p className="text-sm text-ink-600 mt-1">
+                Practical resources on MOQs, small-batch manufacturing, and pooled buying in India.
+              </p>
+            </div>
+            <Link href="/how-it-works" className="text-sm font-semibold text-brand-primary-600 hover:text-brand-primary-700">
+              How It Works &rarr;
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Link
+              href="/guides/moq-problem-india"
+              className="bg-white p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+            >
+              <div className="font-semibold text-ink-900 text-sm mb-1">The MOQ Problem in India &rarr;</div>
+              <p className="text-xs text-ink-600">Why factories set high minimums and how small brands navigate them.</p>
+            </Link>
+            <Link
+              href="/guides/small-batch-manufacturing-india"
+              className="bg-white p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+            >
+              <div className="font-semibold text-ink-900 text-sm mb-1">Small-Batch Manufacturing &rarr;</div>
+              <p className="text-xs text-ink-600">How to manufacture smaller runs without high MOQ lock-in.</p>
+            </Link>
+            <Link
+              href="/guides/sourcing-without-high-moq"
+              className="bg-white p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+            >
+              <div className="font-semibold text-ink-900 text-sm mb-1">Sourcing Without High MOQ &rarr;</div>
+              <p className="text-xs text-ink-600">A founder&apos;s guide to specs, landed cost, and demand pooling.</p>
+            </Link>
+            <Link
+              href="/guides/how-pooled-buying-works"
+              className="bg-white p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+            >
+              <div className="font-semibold text-ink-900 text-sm mb-1">How Pooled Buying Works &rarr;</div>
+              <p className="text-xs text-ink-600">How 10+ founders combine orders with zero advance payment.</p>
+            </Link>
+            <Link
+              href="/compare/pooled-buying-vs-indiamart-vs-wholesale"
+              className="bg-white p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors sm:col-span-2 lg:col-span-2"
+            >
+              <div className="font-semibold text-ink-900 text-sm mb-1">Pooled Buying vs IndiaMART vs Wholesale &rarr;</div>
+              <p className="text-xs text-ink-600">Compare MOQ, pricing power, QC, and payment risk side by side.</p>
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

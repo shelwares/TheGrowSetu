@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -97,6 +98,36 @@ export default function HowItWorksPage() {
         >
           Explore Active Pools →
         </a>
+      </div>
+
+      {/* Related Sourcing Guides */}
+      <div className="mt-12 border-t border-ink-200 pt-10">
+        <h2 className="text-xl font-bold text-ink-900 mb-4 font-display">
+          Learn More About Pooled Buying &amp; MOQs
+        </h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Link
+            href="/guides/how-pooled-buying-works"
+            className="block p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+          >
+            <div className="font-semibold text-ink-900 mb-1">How Pooled Buying Works →</div>
+            <p className="text-sm text-ink-600">See how 10+ founders combine demand with zero advance payment.</p>
+          </Link>
+          <Link
+            href="/guides/moq-problem-india"
+            className="block p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors"
+          >
+            <div className="font-semibold text-ink-900 mb-1">The MOQ Problem in India →</div>
+            <p className="text-sm text-ink-600">Why factories set high minimums and how small brands navigate them.</p>
+          </Link>
+          <Link
+            href="/compare/pooled-buying-vs-indiamart-vs-wholesale"
+            className="block p-4 rounded-xl border border-ink-200 hover:border-brand-primary-300 transition-colors sm:col-span-2"
+          >
+            <div className="font-semibold text-ink-900 mb-1">Pooled Buying vs IndiaMART vs Wholesale →</div>
+            <p className="text-sm text-ink-600">Compare sourcing channels side by side for small Indian buyers.</p>
+          </Link>
+        </div>
       </div>
     </div>
   )
