@@ -94,6 +94,47 @@ export default async function AdminPoolDetailPage({
         </table>
       </div>
 
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900">Demand Validation Signal</h2>
+          <Link
+            href={`/pool/${pool.id}`}
+            className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+          >
+            View Public Page →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <p className="text-slate-500 text-xs font-medium uppercase mb-1">Matched / Linked Requests</p>
+            <p className="font-semibold text-slate-900">
+              {pool.demand_stats?.requestCount ?? 0} founders
+            </p>
+          </div>
+          <div>
+            <p className="text-slate-500 text-xs font-medium uppercase mb-1">Total Requested Qty</p>
+            <p className="font-semibold text-slate-900">
+              {(pool.demand_stats?.totalRequestedQuantity ?? 0).toLocaleString()} units
+            </p>
+          </div>
+        </div>
+        {Array.isArray(pool.linked_requests) && pool.linked_requests.length > 0 && (
+          <div className="pt-2 border-t border-slate-100">
+            <p className="text-xs font-medium text-slate-500 mb-2">
+              Explicitly Linked Requests ({pool.linked_requests.length})
+            </p>
+            <ul className="space-y-1 text-xs text-slate-700">
+              {pool.linked_requests.map((r: { id: string; product_name: string; quantity: number; timeline: string }) => (
+                <li key={r.id} className="flex justify-between">
+                  <span>{r.product_name} ({r.timeline})</span>
+                  <span className="font-semibold">{r.quantity.toLocaleString()} units</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <h2 className="text-base font-bold text-slate-900 mb-4">Update Pool Status</h2>
         <form

@@ -5,7 +5,36 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getSupabaseServerClient } from '../supabase/server'
 import { logger } from '../logger'
+import { getDemandStatsForPools, EMPTY_DEMAND_STATS } from '../demand'
 import { CreateProductSchema, UpdateProductSchema, CreatePoolSchema, UpdateOrderStatusSchema } from '../validations'
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function applyPoolLinksToRequests(
+  supabase: Awaited<ReturnType<typeof getSupabaseServerClient>>,
+  poolId: string,
+  requestIds: string[]
+) {
+  const validIds = Array.from(new Set(requestIds.map((id) => id.trim()).filter((id) => UUID_REGEX.test(id))))
+  if (validIds.length === 0) return
+
+  const { error: linkError } = await supabase
+    .from('product_requests')
+    .update({ pool_id: poolId, status: 'sourced' })
+    .in('id', validIds)
+
+  if (linkError) {
+    // Fallback if pool_id column migration hasn't run yet: still mark requests sourced
+    logger.warn('Could not set pool_id on product_requests (verify pool_id migration ran); updating status only', {
+      poolId,
+      error: linkError.message,
+    })
+    await supabase
+      .from('product_requests')
+      .update({ status: 'sourced' })
+      .in('id', validIds)
+  }
+}
 
 /** Parses shared product fields from admin form submissions, normalizing blank badge labels to null. */
 function extractProductFormData(formData: FormData) {
@@ -282,9 +311,30 @@ export async function getAdminPool(poolId: string): Promise<any> {
       data.pool_tiers.sort((a: any, b: any) => a.min_qty - b.min_qty)
     }
     const product = Array.isArray(data.products) ? data.products[0] : data.products
+    const demandMap = await getDemandStatsForPools(
+      [{ id: data.id, product_name: product?.name }],
+      supabase
+    )
+
+    let linkedRequests: Array<{ id: string; product_name: string; quantity: number; timeline: string; status: string; created_at: string }> = []
+    const { data: linkedData, error: linkedErr } = await supabase
+      .from('product_requests')
+      .select('id, product_name, quantity, timeline, status, created_at')
+      .eq('pool_id', poolId)
+      .order('created_at', { ascending: false })
+
+    if (!linkedErr && linkedData) {
+      linkedRequests = linkedData.map((r: any) => ({
+        ...r,
+        quantity: Number(r.quantity) || 0,
+      }))
+    }
+
     return {
       ...data,
       products: product,
+      demand_stats: demandMap[data.id] ?? { ...EMPTY_DEMAND_STATS },
+      linked_requests: linkedRequests,
     }
   } catch (error) {
     logger.error('Error in getAdminPool', error);
@@ -341,7 +391,17 @@ export async function createPool(formData: FormData) {
       await supabase.from('pool_tiers').insert(tiers)
     }
 
+    const rawLinkedIds = (formData.get('linked_request_ids') as string | null) || ''
+    if (rawLinkedIds.trim()) {
+      const requestIds = rawLinkedIds.split(',').map((s) => s.trim()).filter(Boolean)
+      await applyPoolLinksToRequests(supabase, pool.id, requestIds)
+    }
+
     revalidatePath('/admin/pools')
+    revalidatePath('/admin/requests')
+    revalidatePath('/pools')
+    revalidatePath(`/pool/${pool.id}`)
+    revalidatePath('/sitemap.xml')
     redirect('/admin/pools')
   } catch (error) {
     if ((error as Error).message === 'NEXT_REDIRECT') throw error;
@@ -515,11 +575,15 @@ export async function getProductRequests() {
     await requireAdmin()
     const supabase = await getSupabaseServerClient()
 
-    const { data, error } = await supabase
+    let rows: any[] | null = null
+    let queryError: any = null
+
+    const primaryRes = await supabase
       .from('product_requests')
       .select(`
         id,
         buyer_id,
+        pool_id,
         product_name,
         quantity,
         timeline,
@@ -534,14 +598,41 @@ export async function getProductRequests() {
       `)
       .order('created_at', { ascending: false })
 
-    if (error) {
-      logger.error('Error fetching product requests in admin', error)
+    if (!primaryRes.error) {
+      rows = primaryRes.data
+    } else {
+      // Fallback if pool_id migration hasn't run in Supabase yet
+      const fallbackRes = await supabase
+        .from('product_requests')
+        .select(`
+          id,
+          buyer_id,
+          product_name,
+          quantity,
+          timeline,
+          additional_details,
+          status,
+          created_at,
+          profiles (
+            full_name,
+            company_name,
+            phone
+          )
+        `)
+        .order('created_at', { ascending: false })
+      rows = fallbackRes.data
+      queryError = fallbackRes.error
+    }
+
+    if (queryError) {
+      logger.error('Error fetching product requests in admin', queryError)
       return []
     }
 
-    const formatted = (data || []).map((item: any) => ({
+    const formatted = (rows || []).map((item: any) => ({
       id: item.id,
       buyer_id: item.buyer_id,
+      pool_id: item.pool_id ?? null,
       product_name: item.product_name,
       quantity: Number(item.quantity) || 0,
       timeline: item.timeline,

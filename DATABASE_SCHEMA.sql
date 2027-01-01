@@ -191,8 +191,10 @@ CREATE POLICY "Only admins can modify QC reports" ON qc_reports FOR ALL USING (i
 CREATE TABLE public.product_requests (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     buyer_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    pool_id UUID REFERENCES public.pools(id) ON DELETE SET NULL,
     product_name TEXT NOT NULL,
     quantity INTEGER NOT NULL,
+    target_price DECIMAL(10, 2) NULL,
     timeline TEXT NOT NULL,
     additional_details TEXT,
     status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'reviewing', 'sourced', 'rejected')),
@@ -241,3 +243,51 @@ CREATE POLICY "Admins can view contact_messages"
             WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
         )
     );
+
+
+-- 7.1 Public aggregate demand stats RPC (privacy-preserving for closed pool SEO & sitemap)
+CREATE INDEX IF NOT EXISTS idx_product_requests_pool_id ON public.product_requests(pool_id);
+
+CREATE OR REPLACE FUNCTION public.get_pool_demand_stats(target_pool_ids UUID[] DEFAULT NULL)
+RETURNS TABLE (
+  pool_id UUID,
+  request_count BIGINT,
+  total_requested_quantity BIGINT,
+  min_target_price NUMERIC,
+  max_target_price NUMERIC
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS 
+  WITH matched AS (
+    SELECT DISTINCT
+      p.id AS pool_id,
+      pr.id AS request_id,
+      pr.quantity,
+      pr.target_price
+    FROM public.pools p
+    JOIN public.products prod ON prod.id = p.product_id
+    JOIN public.product_requests pr ON (
+      pr.status != 'rejected'
+      AND (
+        pr.pool_id = p.id
+        OR (
+          pr.pool_id IS NULL
+          AND LOWER(BTRIM(pr.product_name)) = LOWER(BTRIM(prod.name))
+        )
+      )
+    )
+    WHERE target_pool_ids IS NULL OR p.id = ANY(target_pool_ids)
+  )
+  SELECT
+    pool_id,
+    COUNT(DISTINCT request_id)::BIGINT AS request_count,
+    COALESCE(SUM(quantity), 0)::BIGINT AS total_requested_quantity,
+    MIN(target_price) AS min_target_price,
+    MAX(target_price) AS max_target_price
+  FROM matched
+  GROUP BY pool_id;
+;
+
+GRANT EXECUTE ON FUNCTION public.get_pool_demand_stats(UUID[]) TO anon, authenticated;

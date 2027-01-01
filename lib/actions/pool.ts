@@ -4,8 +4,10 @@
 import { getSupabaseServerClient } from '../supabase/server'
 import { logger } from '../logger'
 import type { Product } from '../product-badges'
+import { EMPTY_DEMAND_STATS, type PoolDemandStats } from '../pool-utils'
+import { getDemandStatsForPools } from '../demand'
 
-export type { Product }
+export type { Product, PoolDemandStats }
 
 export interface PoolTier {
   id?: string
@@ -27,6 +29,7 @@ export interface Pool {
   products: Product | null
   pool_tiers: PoolTier[]
   buyers_count: number
+  demand_stats?: PoolDemandStats
 }
 
 export async function getPools() {
@@ -129,10 +132,16 @@ export async function getPoolById(id: string): Promise<any> {
     const activeOrders = (data.pool_orders || []).filter((o: any) => o.status !== 'cancelled')
     const uniqueBuyers = new Set(activeOrders.map((o: any) => o.buyer_id)).size
 
+    const demandMap = await getDemandStatsForPools(
+      [{ id: data.id, product_name: product?.name }],
+      supabase
+    )
+
     return {
       ...data,
       products: product,
       buyers_count: uniqueBuyers,
+      demand_stats: demandMap[data.id] ?? { ...EMPTY_DEMAND_STATS },
     }
   } catch (error) {
     logger.error('Error in getPoolById', error)

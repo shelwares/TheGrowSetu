@@ -1,5 +1,9 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
+import { isPoolClosed } from '@/lib/pool-utils'
+import { getDemandStatsForPools } from '@/lib/demand'
+
+export const dynamic = 'force-dynamic'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://thegrowsetu.com'
 
@@ -61,8 +65,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ]
 
-  // Fetch dynamic pool routes from Supabase
-  // Use service-role-free anon client — pools are publicly readable via RLS
+  // Fetch dynamic pool routes from Supabase.
+  // Include open active pools + closed pools that have real product_requests (> 0).
   try {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -71,18 +75,49 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const { data: pools, error } = await supabase
       .from('pools')
-      .select('id, created_at, status')
-      .eq('status', 'active')
+      .select('id, created_at, status, deadline, products ( name )')
 
     if (!error && pools && pools.length > 0) {
-      const dynamicRoutes: MetadataRoute.Sitemap = pools.map((pool) => ({
+      const openPools: typeof pools = []
+      const closedPools: typeof pools = []
+
+      for (const pool of pools) {
+        if (isPoolClosed(pool)) {
+          closedPools.push(pool)
+        } else {
+          openPools.push(pool)
+        }
+      }
+
+      const activeRoutes: MetadataRoute.Sitemap = openPools.map((pool) => ({
         url: `${BASE_URL}/pool/${pool.id}`,
         lastModified: pool.created_at ? new Date(pool.created_at) : new Date(),
         changeFrequency: 'hourly' as const,
         priority: 0.8,
       }))
 
-      return [...staticRoutes, ...dynamicRoutes]
+      let validatedClosedRoutes: MetadataRoute.Sitemap = []
+      if (closedPools.length > 0) {
+        const demandInput = closedPools.map((pool) => {
+          const prod = Array.isArray(pool.products) ? pool.products[0] : pool.products
+          return {
+            id: pool.id,
+            product_name: prod?.name ?? null,
+          }
+        })
+        const demandStatsMap = await getDemandStatsForPools(demandInput, supabase)
+
+        validatedClosedRoutes = closedPools
+          .filter((pool) => (demandStatsMap[pool.id]?.requestCount ?? 0) > 0)
+          .map((pool) => ({
+            url: `${BASE_URL}/pool/${pool.id}`,
+            lastModified: pool.created_at ? new Date(pool.created_at) : new Date(),
+            changeFrequency: 'weekly' as const,
+            priority: 0.6,
+          }))
+      }
+
+      return [...staticRoutes, ...activeRoutes, ...validatedClosedRoutes]
     }
   } catch {
     // Silently fall back to static routes — sitemap must never crash the build

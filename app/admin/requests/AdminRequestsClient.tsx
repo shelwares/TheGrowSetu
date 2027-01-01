@@ -3,6 +3,7 @@
 import { logger } from '@/lib/logger'
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { toast } from 'sonner'
 import { updateProductRequestStatus } from '@/lib/actions/admin'
 import dynamic from 'next/dynamic'
@@ -35,11 +36,14 @@ import {
   Calendar,
   Layers,
   FileSpreadsheet,
+  Rocket,
+  Link2,
 } from 'lucide-react'
 
 export interface AdminProductRequest {
   id: string
   buyer_id: string
+  pool_id?: string | null
   product_name: string
   quantity: number
   timeline: string
@@ -97,28 +101,67 @@ export default function AdminRequestsClient({ initialRequests }: AdminRequestsCl
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [copied, setCopied] = useState(false)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
-  // Aggregate product demand for the chart
+  // Aggregate product demand for the chart & quick-launch cards
   const demandAnalytics = useMemo(() => {
-    const productMap: Record<string, { quantity: number; count: number }> = {}
+    const productMap: Record<
+      string,
+      {
+        product: string
+        quantity: number
+        count: number
+        openRequestIds: string[]
+        openQuantity: number
+      }
+    > = {}
 
     requests.forEach((req) => {
+      if (req.status === 'rejected') return
       const name = req.product_name.trim()
-      if (!productMap[name]) {
-        productMap[name] = { quantity: 0, count: 0 }
+      const key = name.toLowerCase()
+      if (!productMap[key]) {
+        productMap[key] = {
+          product: name,
+          quantity: 0,
+          count: 0,
+          openRequestIds: [],
+          openQuantity: 0,
+        }
       }
-      productMap[name].quantity += Number(req.quantity) || 0
-      productMap[name].count += 1
+      const qty = Number(req.quantity) || 0
+      productMap[key].quantity += qty
+      productMap[key].count += 1
+      if (!req.pool_id) {
+        productMap[key].openRequestIds.push(req.id)
+        productMap[key].openQuantity += qty
+      }
     })
 
-    return Object.entries(productMap)
-      .map(([product, stat]) => ({
-        product,
-        quantity: stat.quantity,
-        count: stat.count,
-      }))
-      .sort((a, b) => b.quantity - a.quantity)
+    return Object.values(productMap).sort((a, b) => b.quantity - a.quantity)
   }, [requests])
+
+  const buildLaunchPoolHref = (ids: string[], productName: string, totalQty: number) => {
+    const params = new URLSearchParams()
+    if (ids.length > 0) params.set('request_ids', ids.join(','))
+    if (productName) params.set('suggested_name', productName)
+    if (totalQty > 0) params.set('target_qty', String(totalQty))
+    return `/admin/pools/new?${params.toString()}`
+  }
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    )
+  }
+
+  const selectedLaunchHref = useMemo(() => {
+    if (selectedIds.length === 0) return '/admin/pools/new'
+    const selectedReqs = requests.filter((r) => selectedIds.includes(r.id))
+    const totalQty = selectedReqs.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0)
+    const primaryName = selectedReqs[0]?.product_name || ''
+    return buildLaunchPoolHref(selectedIds, primaryName, totalQty)
+  }, [requests, selectedIds])
 
   // Filter requests for the table
   const filteredRequests = useMemo(() => {
@@ -341,6 +384,52 @@ export default function AdminRequestsClient({ initialRequests }: AdminRequestsCl
         </div>
 
         <DemandChart data={demandAnalytics} />
+
+        {/* Quick-Launch Pool from Grouped Requests */}
+        {demandAnalytics.some((g) => g.openRequestIds.length > 0) && (
+          <div className="mt-6 pt-5 border-t border-slate-100">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-slate-800">
+                Create Pool from Grouped Demand
+              </h3>
+              <span className="text-xs text-slate-500">
+                Automatically links requests to the new pool
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {demandAnalytics
+                .filter((g) => g.openRequestIds.length > 0)
+                .slice(0, 6)
+                .map((group) => (
+                  <div
+                    key={group.product}
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate" title={group.product}>
+                        {group.product}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {group.openRequestIds.length} unlinked request{group.openRequestIds.length === 1 ? '' : 's'} &bull;{' '}
+                        {group.openQuantity.toLocaleString()} units
+                      </p>
+                    </div>
+                    <Link
+                      href={buildLaunchPoolHref(
+                        group.openRequestIds,
+                        group.product,
+                        group.openQuantity
+                      )}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-indigo-950 font-semibold text-xs shrink-0 transition-colors"
+                    >
+                      <Rocket className="w-3.5 h-3.5" />
+                      Launch Pool
+                    </Link>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Section: Data Table */}
@@ -356,6 +445,15 @@ export default function AdminRequestsClient({ initialRequests }: AdminRequestsCl
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {selectedIds.length > 0 && (
+              <Link
+                href={selectedLaunchHref}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-indigo-950 shadow-xs transition-colors"
+              >
+                <Rocket className="w-3.5 h-3.5" />
+                Create Pool from Selected ({selectedIds.length})
+              </Link>
+            )}
             {/* Search Input */}
             <div className="relative min-w-[220px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -410,6 +508,9 @@ export default function AdminRequestsClient({ initialRequests }: AdminRequestsCl
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-slate-50 text-slate-600 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-200">
                 <tr>
+                  <th className="py-3.5 px-3 w-10">
+                    <span className="sr-only">Select</span>
+                  </th>
                   <th className="py-3.5 px-4">Date</th>
                   <th className="py-3.5 px-4">Buyer Name</th>
                   <th className="py-3.5 px-4">Company</th>
@@ -417,14 +518,27 @@ export default function AdminRequestsClient({ initialRequests }: AdminRequestsCl
                   <th className="py-3.5 px-4">Quantity</th>
                   <th className="py-3.5 px-4">Timeline</th>
                   <th className="py-3.5 px-4">Details</th>
+                  <th className="py-3.5 px-4">Pool Link</th>
                   <th className="py-3.5 px-4">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredRequests.map((req) => {
                   const badge = STATUS_BADGES[req.status] || STATUS_BADGES.pending
+                  const isSelected = selectedIds.includes(req.id)
                   return (
                     <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
+                      {/* Select */}
+                      <td className="py-3.5 px-3">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelect(req.id)}
+                          disabled={req.status === 'rejected'}
+                          aria-label={`Select request for ${req.product_name}`}
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:opacity-40"
+                        />
+                      </td>
                       {/* Date */}
                       <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">
                         <div className="flex items-center gap-1.5">
@@ -483,6 +597,26 @@ export default function AdminRequestsClient({ initialRequests }: AdminRequestsCl
                         >
                           {req.additional_details || '—'}
                         </p>
+                      </td>
+
+                      {/* Linked Pool */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {req.pool_id ? (
+                          <Link
+                            href={`/admin/pools/${req.pool_id}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200"
+                          >
+                            <Link2 className="w-3 h-3" />
+                            View Pool
+                          </Link>
+                        ) : (
+                          <Link
+                            href={buildLaunchPoolHref([req.id], req.product_name, req.quantity)}
+                            className="text-xs font-medium text-amber-700 hover:text-amber-800 underline underline-offset-2"
+                          >
+                            Launch Pool
+                          </Link>
+                        )}
                       </td>
 
                       {/* Status */}

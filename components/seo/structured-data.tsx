@@ -65,12 +65,50 @@ interface ProductSchemaProps {
     base_image?: string | null
   }
   pricingTiers: PricingTier[]
+  isClosed?: boolean
+  requestUrl?: string
+  demandStats?: {
+    requestCount: number
+    totalRequestedQuantity: number
+    minTargetPrice: number | null
+    maxTargetPrice: number | null
+  }
 }
 
-export function ProductSchema({ product, pricingTiers }: ProductSchemaProps) {
+export function ProductSchema({
+  product,
+  pricingTiers,
+  isClosed = false,
+  requestUrl,
+  demandStats,
+}: ProductSchemaProps) {
   const prices = pricingTiers.map((t) => t.buyer_price).filter((p) => p > 0)
   const lowPrice = prices.length > 0 ? Math.min(...prices) : 0
   const highPrice = prices.length > 0 ? Math.max(...prices) : 0
+
+  const effectiveLowPrice =
+    demandStats?.minTargetPrice && demandStats.minTargetPrice > 0
+      ? demandStats.minTargetPrice
+      : lowPrice > 0
+      ? lowPrice
+      : undefined
+
+  const offers = isClosed && requestUrl
+    ? {
+        '@type': 'Offer',
+        url: requestUrl,
+        priceCurrency: 'INR',
+        ...(effectiveLowPrice !== undefined ? { price: effectiveLowPrice } : {}),
+        availability: 'https://schema.org/OutOfStock',
+      }
+    : {
+        '@type': 'AggregateOffer',
+        priceCurrency: 'INR',
+        lowPrice,
+        highPrice,
+        offerCount: pricingTiers.length,
+        availability: 'https://schema.org/InStock',
+      }
 
   const schema = {
     '@context': 'https://schema.org',
@@ -82,14 +120,71 @@ export function ProductSchema({ product, pricingTiers }: ProductSchemaProps) {
       '@type': 'Brand',
       name: 'TheGrowSetu',
     },
-    offers: {
-      '@type': 'AggregateOffer',
-      priceCurrency: 'INR',
-      lowPrice,
-      highPrice,
-      offerCount: pricingTiers.length,
-      availability: 'https://schema.org/InStock',
+    offers,
+  }
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+    />
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Demand Validation ItemList Schema — for closed pools with real demand
+// ---------------------------------------------------------------------------
+interface DemandValidationSchemaProps {
+  productName: string
+  requestUrl: string
+  requestCount: number
+  totalRequestedQuantity: number
+  minTargetPrice?: number | null
+  maxTargetPrice?: number | null
+}
+
+export function DemandValidationSchema({
+  productName,
+  requestUrl,
+  requestCount,
+  totalRequestedQuantity,
+  minTargetPrice,
+  maxTargetPrice,
+}: DemandValidationSchemaProps) {
+  const items: Array<{ '@type': string; position: number; name: string; url: string }> = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: `${requestCount} founders requesting ${productName}`,
+      url: requestUrl,
     },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: `${totalRequestedQuantity.toLocaleString()} total units demanded`,
+      url: requestUrl,
+    },
+  ]
+
+  if (minTargetPrice && minTargetPrice > 0) {
+    const priceLabel =
+      maxTargetPrice && maxTargetPrice > minTargetPrice
+        ? `₹${minTargetPrice.toLocaleString()}–₹${maxTargetPrice.toLocaleString()} target price range`
+        : `₹${minTargetPrice.toLocaleString()} target unit price`
+    items.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: priceLabel,
+      url: requestUrl,
+    })
+  }
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `Demand Validation Signals for ${productName}`,
+    numberOfItems: items.length,
+    itemListElement: items,
   }
 
   return (
