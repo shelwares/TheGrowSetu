@@ -666,6 +666,8 @@ export async function updateProductRequestStatus(requestId: string, status: stri
     }
 
     revalidatePath('/admin/requests')
+    revalidatePath('/dashboard/requests')
+    revalidatePath('/dashboard')
     return { success: true }
   } catch (error) {
     if ((error as Error).message === 'NEXT_REDIRECT') throw error

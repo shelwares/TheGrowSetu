@@ -60,6 +60,8 @@ export async function submitProductRequest(formData: FormData | Record<string, u
     }
 
     revalidatePath('/request-product')
+    revalidatePath('/dashboard')
+    revalidatePath('/dashboard/requests')
     revalidatePath('/admin/requests')
     return { success: true, data }
   } catch (error) {
@@ -79,7 +81,7 @@ export async function getBuyerProductRequests(): Promise<ProductRequestRecord[]>
 
     const { data, error } = await supabase
       .from('product_requests')
-      .select('*')
+      .select('id, buyer_id, product_name, quantity, timeline, additional_details, status, created_at')
       .eq('buyer_id', user.id)
       .order('created_at', { ascending: false })
 
@@ -88,7 +90,10 @@ export async function getBuyerProductRequests(): Promise<ProductRequestRecord[]>
       return []
     }
 
-    return (data as ProductRequestRecord[]) || []
+    return (data || []).map((row) => ({
+      ...row,
+      quantity: Number(row.quantity) || 0,
+    })) as ProductRequestRecord[]
   } catch (error) {
     logger.error('Unexpected error in getBuyerProductRequests', error)
     return []

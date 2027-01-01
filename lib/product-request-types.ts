@@ -49,3 +49,25 @@ export interface ProductRequestRecord {
       }[]
     | null
 }
+
+export const PRODUCT_REQUEST_STATUS_BADGES: Record<
+  string,
+  { label: string; badgeClass: string }
+> = {
+  pending: {
+    label: 'Pending',
+    badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200',
+  },
+  reviewing: {
+    label: 'Reviewing',
+    badgeClass: 'bg-blue-100 text-blue-800 border border-blue-200',
+  },
+  sourced: {
+    label: 'Sourced',
+    badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+  },
+  rejected: {
+    label: 'Rejected',
+    badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200',
+  },
+}
